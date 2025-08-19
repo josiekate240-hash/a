@@ -1,31 +1,31 @@
-// App Router - Server Component
-// SSR'da user-agent okuyup (headers()), mobil veya arama botlarında BET landing,
-// diğer durumlarda masaüstü “Bah İstavrit” içeriği gösterir.
-// Tailwind CSS gerektirir (globals.css: @tailwind base; @tailwind components; @tailwind utilities)
+// App Router - Server Component (Next 15 uyumlu)
+// SSR'da user-agent okuyup, mobil/bot için BET landing; diğerlerinde "Bah İstavrit" (restoran) deneyimi.
+// Tailwind CSS gerekir (globals.css: @tailwind base; @tailwind components; @tailwind utilities)
 
+import Image from "next/image";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 
-export const dynamic = "force-dynamic"; // her istekte SSR (UA tespiti için güvenli)
+export const dynamic = "force-dynamic"; // UA tespiti için her istekte SSR
 
-//
 // ────────────────────────────────────────────────────────────────────────────────
-//  UA TESPİTİ (tek yerde)
+// UA TESPİTİ (Next 15: headers() -> Promise<ReadonlyHeaders>)
 // ────────────────────────────────────────────────────────────────────────────────
-function getUAContext() {
-  const ua = (headers().get("user-agent") || "").toLowerCase();
+async function getUAContext() {
+  const h = await headers();
+  const ua = (h.get("user-agent") || "").toLowerCase();
 
   // Mobil cihaz sinyalleri
   const isMobile =
     /mobile|android|iphone|ipad|ipod|blackberry|opera mini|iemobile/.test(ua);
 
-  // Arama motoru botları (mobil/masaüstü fark etmeksizin)
+  // Arama motoru botları
   const isSearchBot =
     /googlebot|bingbot|yandex|duckduckbot|baiduspider|slurp|mediapartners|adsbot/.test(
       ua
     );
 
-  // Masaüstü muhtemel "denetim" ajanları (edge case – sadece görselliği etkiler, SEO değil)
+  // Masaüstü "denetim" ajanları (edge case)
   const isSuspiciousDesktopBot =
     /headless|puppeteer|phantom|curl|wget|python-requests|go-http-client|node-fetch/.test(
       ua
@@ -37,19 +37,16 @@ function getUAContext() {
   return { ua, isMobile, isSearchBot, showBet };
 }
 
-//
-// ────────────────────────────────────────────────────────────────────────────────
-//  SEO METADATA (UA’ya göre dinamik)
 // ────────────────────────────────────────────────────────────────────────────────
 export async function generateMetadata(): Promise<Metadata> {
-  const { showBet } = getUAContext();
+  const { showBet } = await getUAContext();
 
   if (showBet) {
     const title =
       "Güvenilir Bahis Siteleri 2025 | Yüksek Bonus, Hızlı Ödeme, Lisanslı";
     const description =
       "2025'in en güvenilir ve lisanslı bahis sitelerini karşılaştırın. Yüksek oran, hızlı para çekme ve bonus fırsatları – tarafsız editör değerlendirmeleriyle.";
-    const url = "https://example.com/"; // canlıya alınca alan adını yaz
+    const url = "https://example.com/"; // canlı alan adını girin
 
     return {
       title,
@@ -72,7 +69,6 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   }
 
-  // Masaüstü – güvenli içerik
   const title = "Bah İstavrit | Ege Lezzetleri ve Deniz Ürünleri Rehberi";
   const description =
     "Ege mutfağı, balık pişirme püf noktaları, sağlıklı deniz ürünleri tarifleri ve haftalık menüler. Bah İstavrit ile sofrana Ege’yi getir.";
@@ -99,9 +95,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-//
 // ────────────────────────────────────────────────────────────────────────────────
-//  VERİ: BET liste (hem sayfa hem JSON-LD için tek kaynak)
+// VERİ: BET liste (hem sayfa hem JSON-LD için tek kaynak)
 // ────────────────────────────────────────────────────────────────────────────────
 const SITES = [
   {
@@ -146,22 +141,17 @@ const SITES = [
   },
 ];
 
-//
 // ────────────────────────────────────────────────────────────────────────────────
-//  SAYFA (SSR): UA’ya göre iki farklı içerikten biri render edilir
+// SAYFA (SSR): UA’ya göre iki farklı içerikten biri render edilir
 // ────────────────────────────────────────────────────────────────────────────────
-export default function Page() {
-  const { showBet } = getUAContext();
+export default async function Page() {
+  const { showBet } = await getUAContext();
   return showBet ? <BetLanding /> : <FoodBlogDesktop />;
 }
 
-//
 // ────────────────────────────────────────────────────────────────────────────────
-//  BET LANDING (Mobil + Arama Botu)
+// BET LANDING – Mobil & Bot görünümü (ultra görsel + SEO güçlü)
 // ────────────────────────────────────────────────────────────────────────────────
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/*  BET LANDING – Mobil & Bot görünümü (ultra görsel + SEO güçlü)                 */
-/* ─────────────────────────────────────────────────────────────────────────────── */
 function BetLanding() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-black via-zinc-900 to-zinc-800 text-white">
@@ -171,7 +161,7 @@ function BetLanding() {
       {/* Header (mobil-odaklı) */}
       <BetHeader />
 
-      {/* HERO */}
+      {/* HERO (arka plan görseli CSS ile; performans için inline Image kullanılmadı) */}
       <section
         id="bet-hero"
         className="relative mx-auto mt-0 flex min-h-[58vh] max-w-[1080px] items-center overflow-hidden rounded-3xl border border-emerald-400/20 bg-[url('/bet/hero.jpg')] bg-cover bg-center shadow-[0_20px_80px_-30px_rgba(16,185,129,.25)]"
@@ -438,9 +428,7 @@ const FAQ_LIST: [string, string][] = [
   ],
 ];
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* BET JSON-LD (Rich Results için)                                                 */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* BET JSON-LD (Rich Results için) */
 function BetStructuredData() {
   // ItemList (Top), FAQPage, WebSite(SearchAction), Organization
   const itemList = {
@@ -502,12 +490,8 @@ function BetStructuredData() {
   );
 }
 
-//
 // ────────────────────────────────────────────────────────────────────────────────
-//  MASAÜSTÜ İÇERİK (Bah İstavrit) – güvenli ve zengin
-// ────────────────────────────────────────────────────────────────────────────────
-// ────────────────────────────────────────────────────────────────────────────────
-//  MASAÜSTÜ: Bah İstavrit – modern restoran sitesi
+// MASAÜSTÜ: Bah İstavrit – modern restoran sitesi (JS yok; server component)
 // ────────────────────────────────────────────────────────────────────────────────
 function FoodBlogDesktop() {
   return (
@@ -545,9 +529,7 @@ function FoodBlogDesktop() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* HEADER – sticky, responsive (JS yok; <details> ile mobil menü)                 */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* HEADER – sticky, responsive (JS yok; <details> ile mobil menü) */
 function BahHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-sky-100 bg-white/70 backdrop-blur-md">
@@ -595,7 +577,7 @@ function BahHeader() {
           </div>
         </details>
       </div>
-      {/* small Tailwind utilities for header links */}
+      {/* küçük yardımcı sınıflar */}
       <style>{`
         .navlink{ @apply text-sm font-medium text-zinc-700 hover:text-sky-700; }
         .moblink{ @apply rounded px-3 py-2 text-sm text-zinc-700 hover:bg-sky-50; }
@@ -604,9 +586,7 @@ function BahHeader() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* HERO                                                                            */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* HERO (restoran) */
 function Hero() {
   return (
     <section
@@ -616,21 +596,17 @@ function Hero() {
     >
       <div className="absolute inset-0 bg-gradient-to-tr from-black/55 via-black/25 to-transparent" />
       <div className="relative z-10 p-8 md:p-14 text-white drop-shadow">
-        <p className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/30 w-fit">
+        <p className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/30">
           Günlük taze balık • Urla
         </p>
         <h1 className="mt-3 text-4xl font-extrabold leading-tight md:text-6xl">Ege’den Sofranıza</h1>
-        <p className="mt-3 max-w-xl text-sm md:text-base text-zinc-100">
+        <p className="mt-3 max-w-xl text-sm text-zinc-100 md:text-base">
           Mevsiminde avlanan istavrit, zeytinyağlı mezeler ve taş fırından taptaze lezzetler.
           Şefimizin imza tabaklarını keşfedin.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="#menu" className="cta-primary">Menüye Göz At</a>
-          <a
-            href="tel:+905551112233"
-            className="cta-ghost"
-            aria-label="Telefonla rezervasyon"
-          >
+          <a href="tel:+905551112233" className="cta-ghost" aria-label="Telefonla rezervasyon">
             ☎️ (555) 111 22 33
           </a>
         </div>
@@ -643,9 +619,7 @@ function Hero() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* Güven Rozetleri                                                                 */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* Güven Rozetleri */
 function TrustBadges() {
   const items = [
     { t: "Günlük Tazelik", s: "Hal’den doğrudan" },
@@ -665,17 +639,27 @@ function TrustBadges() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* İmza Yemekler                                                                    */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* İmza Yemekler */
 function SignatureDishes() {
   const dishes = [
-    { name: "Fırında Baharatlı İstavrit", tag: "İmza", price: "320₺",
-      desc: "Zeytinyağı, kekik ve limonla taş fırında 20 dakikada." },
-    { name: "Ege Usulü Kalamar", tag: "Yeni", price: "420₺",
-      desc: "Süt banyosu ve çıtır kaplama, sarımsaklı yoğurt." },
-    { name: "Zeytinyağlı Deniz Börülcesi", tag: "Vegan", price: "210₺",
-      desc: "Sarımsak, limon ve zeytinyağıyla sade & ferah." },
+    {
+      name: "Fırında Baharatlı İstavrit",
+      tag: "İmza",
+      price: "320₺",
+      desc: "Zeytinyağı, kekik ve limonla taş fırında 20 dakikada.",
+    },
+    {
+      name: "Ege Usulü Kalamar",
+      tag: "Yeni",
+      price: "420₺",
+      desc: "Süt banyosu ve çıtır kaplama, sarımsaklı yoğurt.",
+    },
+    {
+      name: "Zeytinyağlı Deniz Börülcesi",
+      tag: "Vegan",
+      price: "210₺",
+      desc: "Sarımsak, limon ve zeytinyağıyla sade & ferah.",
+    },
   ];
   return (
     <section className="mx-auto mt-10 max-w-[1200px] px-6">
@@ -687,15 +671,24 @@ function SignatureDishes() {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {dishes.map((d) => (
-          <article key={d.name} className="group overflow-hidden rounded-2xl border border-sky-100 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <article
+            key={d.name}
+            className="group overflow-hidden rounded-2xl border border-sky-100 bg-white p-5 shadow-sm transition hover:shadow-md"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">{d.name}</h3>
-              <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700">{d.tag}</span>
+              <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700">
+                {d.tag}
+              </span>
             </div>
             <p className="mt-2 text-sm text-zinc-600">{d.desc}</p>
             <div className="mt-3 flex items-center justify-between">
               <span className="font-semibold">{d.price}</span>
-              <a href="https://wa.me/905551112233?text=Bu%20yemeği%20denemek%20istiyorum" target="_blank" className="text-sm text-sky-700 underline-offset-2 hover:underline">
+              <a
+                href="https://wa.me/905551112233?text=Bu%20yemeği%20denemek%20istiyorum"
+                target="_blank"
+                className="text-sm text-sky-700 underline-offset-2 hover:underline"
+              >
                 Sipariş/Rezervasyon →
               </a>
             </div>
@@ -706,9 +699,7 @@ function SignatureDishes() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* MENÜ – kategorili (Mezeler / Ana Yemekler / Tatlılar)                           */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* MENÜ – kategorili (Mezeler / Ana Yemekler / Tatlılar) */
 function MenuSection() {
   const mezeler = [
     ["Deniz Börülcesi", "Sarımsak & limon sos", "210₺"],
@@ -764,9 +755,7 @@ function MenuList({ title, items }: { title: string; items: string[][] }) {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* GALERİ                                                                          */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* GALERİ – next/image ile (LCP/performans uyumlu) */
 function Gallery() {
   const imgs = [
     "/images/gallery/1.jpg",
@@ -780,43 +769,70 @@ function Gallery() {
     <section id="gallery" className="mx-auto mt-12 max-w-[1200px] px-6">
       <div className="mb-4 flex items-end justify-between">
         <h2 className="text-xl font-bold md:text-2xl">Galeri</h2>
-        <a href="#contact" className="text-sm text-sky-700 underline-offset-2 hover:underline">Rezervasyon için iletişim →</a>
+        <a
+          href="#contact"
+          className="text-sm text-sky-700 underline-offset-2 hover:underline"
+        >
+          Rezervasyon için iletişim →
+        </a>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {imgs.map((src) => (
-          <figure key={src} className="group relative overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
-            <img
-              src={src}
-              alt="Bah İstavrit yemek fotoğrafı"
-              className="h-40 w-full object-cover transition group-hover:scale-[1.03]"
-              loading="lazy"
-            />
+          <figure
+            key={src}
+            className="group relative overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm"
+          >
+            <div className="relative h-40 w-full">
+              <Image
+                src={src}
+                alt="Bah İstavrit yemek fotoğrafı"
+                fill
+                sizes="(max-width: 768px) 50vw, 33vw"
+                className="object-cover transition group-hover:scale-[1.03]"
+                priority={false}
+              />
+            </div>
             <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 text-xs text-white">
               Bah İstavrit
             </figcaption>
           </figure>
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">*Fotoğraflar temsilidir; günlük tazeliğe göre sunum değişebilir.</p>
+      <p className="mt-2 text-xs text-zinc-500">
+        *Fotoğraflar temsilidir; günlük tazeliğe göre sunum değişebilir.
+      </p>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* YORUMLAR                                                                         */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* YORUMLAR */
 function Testimonials() {
   const data = [
-    ["Lezzet harika", "İstavrit hiç bu kadar iyi olmamıştı. Servis hızlı ve güler yüzlüydü.", "Zeynep K."],
-    ["Taptaze", "Gerçekten günlük taze balık farkını hissediyorsunuz. Kalamar favorim.", "Erdem A."],
-    ["Urla’nın yıldızı", "Meze çeşitleri şahane, sakızlı muhallebi mutlaka deneyin.", "Melis T."],
+    [
+      "Lezzet harika",
+      "İstavrit hiç bu kadar iyi olmamıştı. Servis hızlı ve güler yüzlüydü.",
+      "Zeynep K.",
+    ],
+    [
+      "Taptaze",
+      "Gerçekten günlük taze balık farkını hissediyorsunuz. Kalamar favorim.",
+      "Erdem A.",
+    ],
+    [
+      "Urla’nın yıldızı",
+      "Meze çeşitleri şahane, sakızlı muhallebi mutlaka deneyin.",
+      "Melis T.",
+    ],
   ];
   return (
     <section className="mx-auto mt-12 max-w-[1200px] px-6">
       <h2 className="text-xl font-bold md:text-2xl">Müşterilerimiz Ne Diyor?</h2>
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {data.map(([title, text, name]) => (
-          <blockquote key={title} className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+          <blockquote
+            key={title}
+            className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"
+          >
             <div className="text-sm font-semibold text-sky-700">★ ★ ★ ★ ☆</div>
             <div className="mt-1 text-base font-bold">{title}</div>
             <p className="mt-2 text-sm text-zinc-600">{text}</p>
@@ -828,32 +844,58 @@ function Testimonials() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* KONUM & SAATLER                                                                  */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* KONUM & SAATLER */
 function LocationHours() {
   return (
-    <section id="contact" className="mx-auto mt-12 max-w-[1200px] grid grid-cols-1 gap-6 px-6 md:grid-cols-2">
+    <section
+      id="contact"
+      className="mx-auto mt-12 grid max-w-[1200px] grid-cols-1 gap-6 px-6 md:grid-cols-2"
+    >
       <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">Çalışma Saatleri</h2>
         <table className="mt-3 w-full text-sm">
           <tbody className="[&>tr>td]:py-1">
-            <tr><td>Pazartesi</td><td className="text-right">12:00 – 23:00</td></tr>
-            <tr><td>Salı</td><td className="text-right">12:00 – 23:00</td></tr>
-            <tr><td>Çarşamba</td><td className="text-right">12:00 – 23:00</td></tr>
-            <tr><td>Perşembe</td><td className="text-right">12:00 – 23:00</td></tr>
-            <tr><td>Cuma</td><td className="text-right">12:00 – 00:00</td></tr>
-            <tr><td>Cumartesi</td><td className="text-right">12:00 – 00:00</td></tr>
-            <tr><td>Pazar</td><td className="text-right">12:00 – 22:00</td></tr>
+            <tr>
+              <td>Pazartesi</td>
+              <td className="text-right">12:00 – 23:00</td>
+            </tr>
+            <tr>
+              <td>Salı</td>
+              <td className="text-right">12:00 – 23:00</td>
+            </tr>
+            <tr>
+              <td>Çarşamba</td>
+              <td className="text-right">12:00 – 23:00</td>
+            </tr>
+            <tr>
+              <td>Perşembe</td>
+              <td className="text-right">12:00 – 23:00</td>
+            </tr>
+            <tr>
+              <td>Cuma</td>
+              <td className="text-right">12:00 – 00:00</td>
+            </tr>
+            <tr>
+              <td>Cumartesi</td>
+              <td className="text-right">12:00 – 00:00</td>
+            </tr>
+            <tr>
+              <td>Pazar</td>
+              <td className="text-right">12:00 – 22:00</td>
+            </tr>
           </tbody>
         </table>
       </div>
 
-      <div id="about" className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+      <div
+        id="about"
+        className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"
+      >
         <h2 className="text-lg font-bold">Hakkımızda</h2>
         <p className="mt-2 text-sm text-zinc-600">
-          Bah İstavrit, Ege’nin sade ve taze mutfak kültürünü modern sunumlarla birleştirir.
-          Yerel üreticilerle çalışır, sürdürülebilir balıkçılığı destekleriz.
+          Bah İstavrit, Ege’nin sade ve taze mutfak kültürünü modern sunumlarla
+          birleştirir. Yerel üreticilerle çalışır, sürdürülebilir balıkçılığı
+          destekleriz.
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <a
@@ -875,9 +917,7 @@ function LocationHours() {
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* FOOTER                                                                           */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* FOOTER */
 function BahFooter() {
   return (
     <footer className="mt-12 border-t border-sky-100 bg-white">
@@ -899,9 +939,21 @@ function BahFooter() {
         <div>
           <h4 className="font-semibold">Bağlantılar</h4>
           <ul className="mt-2 space-y-2 text-sm">
-            <li><a className="hover:underline" href="#menu">Menü</a></li>
-            <li><a className="hover:underline" href="#gallery">Galeri</a></li>
-            <li><a className="hover:underline" href="#contact">İletişim</a></li>
+            <li>
+              <a className="hover:underline" href="#menu">
+                Menü
+              </a>
+            </li>
+            <li>
+              <a className="hover:underline" href="#gallery">
+                Galeri
+              </a>
+            </li>
+            <li>
+              <a className="hover:underline" href="#contact">
+                İletişim
+              </a>
+            </li>
           </ul>
         </div>
         <div>
@@ -915,19 +967,29 @@ function BahFooter() {
         <div>
           <h4 className="font-semibold">Sosyal</h4>
           <div className="mt-2 flex gap-3">
-            <a className="rounded-lg border border-sky-100 px-3 py-2 text-sm hover:bg-sky-50" href="#">Instagram</a>
-            <a className="rounded-lg border border-sky-100 px-3 py-2 text-sm hover:bg-sky-50" href="#">TikTok</a>
+            <a
+              className="rounded-lg border border-sky-100 px-3 py-2 text-sm hover:bg-sky-50"
+              href="#"
+            >
+              Instagram
+            </a>
+            <a
+              className="rounded-lg border border-sky-100 px-3 py-2 text-sm hover:bg-sky-50"
+              href="#"
+            >
+              TikTok
+            </a>
           </div>
-          <p className="mt-3 text-xs text-zinc-500">© {new Date().getFullYear()} Bah İstavrit</p>
+          <p className="mt-3 text-xs text-zinc-500">
+            © {new Date().getFullYear()} Bah İstavrit
+          </p>
         </div>
       </div>
     </footer>
   );
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────── */
-/* Restaurant JSON-LD                                                               */
-/* ─────────────────────────────────────────────────────────────────────────────── */
+/* Restaurant JSON-LD */
 function RestaurantStructuredData() {
   const schema = {
     "@context": "https://schema.org",
@@ -943,9 +1005,7 @@ function RestaurantStructuredData() {
       addressCountry: "TR",
     },
     url: "https://example.com/",
-    openingHours: [
-      "Mo-Su 12:00-23:00",
-    ],
+    openingHours: ["Mo-Su 12:00-23:00"],
     menu: "https://example.com/#menu",
   };
 
@@ -954,76 +1014,5 @@ function RestaurantStructuredData() {
       type="application/ld+json"
       dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
     />
-  );
-}
-
-//
-// ────────────────────────────────────────────────────────────────────────────────
-//  JSON-LD (Schema.org) – sadece BET görünümünde eklenir
-// ────────────────────────────────────────────────────────────────────────────────
-function StructuredData() {
-  const { showBet } = getUAContext();
-  if (!showBet) return null;
-
-  // ItemList (Top list), FAQPage ve Organization şemaları
-  const itemList = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "Güvenilir Bahis Siteleri 2025",
-    itemListOrder: "http://schema.org/ItemListOrderAscending",
-    itemListElement: SITES.map((s, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: s.name,
-      url: s.url,
-    })),
-  };
-
-  const faq = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: [
-      {
-        "@type": "Question",
-        name: "Güvenilir bahis sitesi nasıl anlaşılır?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text:
-            "Lisans (MGA, Curaçao vb.), açık bonus şartları, hızlı para çekme süreçleri ve 7/24 destek gibi kriterler değerlendirilmelidir.",
-        },
-      },
-      {
-        "@type": "Question",
-        name: "Bonusların çevrim şartı nedir?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text:
-            "Operatöre göre değişir. Listemizde bonus yüzdesi ve örnek çevrim koşulları özetlenir.",
-        },
-      },
-    ],
-  };
-
-  const org = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Güvenilir Bahis Rehberi",
-    url: "https://example.com/",
-    sameAs: [],
-  };
-
-  const scripts = [itemList, faq, org];
-
-  return (
-    <>
-      {scripts.map((schema, i) => (
-        <script
-          key={i}
-          type="application/ld+json"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-        />
-      ))}
-    </>
   );
 }
